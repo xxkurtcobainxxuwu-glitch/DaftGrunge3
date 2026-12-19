@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "BinaryData.h"
 #include <memory>
 #include <vector>
 
@@ -39,6 +40,7 @@ private:
 
     DaftGrungeProcessor& processor;
     DaftLookAndFeel laf;
+    juce::Image bgImage;
 
     // Distortions
     LabeledKnob satDrive, satLow, satHigh;
@@ -66,9 +68,16 @@ private:
     juce::ToggleButton modeScreamer { "SCREAMER" };
     juce::ToggleButton modeCandy { "CANDY" };
     juce::ToggleButton modeDevil { "DEVIL" };
-    
+
     juce::ToggleButton bypassBtn { "BYPASS" };
     juce::ToggleButton killEngageBtn { "ENGAGE" };
     juce::ToggleButton revTriggerBtn { "TRIGGER" };
     juce::ToggleButton stutterFreezeBtn { "FREEZE" };
-    juce::ToggleButton tapeBrakeBtn { "
+    juce::ToggleButton tapeBrakeBtn { "BRAKE" };
+    juce::ToggleButton echoStyleBtn { "STYLE" };
+
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAtt;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAtt;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeEditor)
+};
