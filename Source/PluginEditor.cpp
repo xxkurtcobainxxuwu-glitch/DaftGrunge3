@@ -299,9 +299,9 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
             g.drawVerticalLine (static_cast<int> (crt2.getX() + crt2.getWidth() * f), crt2.getY(), crt2.getBottom());
 
         g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
-        g.drawText ("20Hz", static_cast<int> (crt2.getX() + 6), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::left);
+        g.drawText ("20Hz",  static_cast<int> (crt2.getX() + 6), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::left);
         g.drawText ("100Hz", static_cast<int> (crt2.getX() + crt2.getWidth() * 0.25f), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::centred);
-        g.drawText ("1kHz", static_cast<int> (crt2.getX() + crt2.getWidth() * 0.60f), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::centred);
+        g.drawText ("1kHz",  static_cast<int> (crt2.getX() + crt2.getWidth() * 0.60f), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::centred);
         g.drawText ("10kHz", static_cast<int> (crt2.getRight() - 38), static_cast<int> (crt2.getBottom() - 14), 32, 12, juce::Justification::right);
     }
 
@@ -309,12 +309,15 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
         juce::Graphics::ScopedSaveState state (g);
         g.reduceClipRegion (crt2.toNearestInt());
 
+        const float lowNorm  = juce::jlimit (0.0f, 1.0f, (static_cast<float> (satLow.slider.getValue()) - 20.0f) / 780.0f);
+        const float highNorm = juce::jlimit (0.0f, 1.0f, 1.0f - (static_cast<float> (satHigh.slider.getValue()) - 800.0f) / 19200.0f);
+
         juce::Path eqPath;
-        eqPath.startNewSubPath (crt2.getX() + 8, crt2.getCentreY() + 6.0f);
+        eqPath.startNewSubPath (crt2.getX() + 8.0f, crt2.getCentreY() + lowNorm * 28.0f);
         eqPath.cubicTo (crt2.getX() + crt2.getWidth() * 0.25f, crt2.getCentreY() - 22.0f,
-                        crt2.getX() + crt2.getWidth() * 0.65f, crt2.getCentreY() + 18.0f,
-                        crt2.getRight() - 8, crt2.getCentreY() - 10.0f);
-        g.setColour (kBlueNeon.withAlpha (0.75f));
+                        crt2.getX() + crt2.getWidth() * 0.65f, crt2.getCentreY() + 14.0f,
+                        crt2.getRight() - 8.0f, crt2.getCentreY() - 10.0f + highNorm * 28.0f);
+        g.setColour (kBlueNeon.withAlpha (0.8f));
         g.strokePath (eqPath, juce::PathStrokeType (1.8f));
     }
 
@@ -336,10 +339,9 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
         g.setGradientFill (grad);
         g.fillRoundedRectangle (bar.withWidth (bar.getWidth() * juce::jlimit (0.0f, 1.0f, level)), 3.0f);
     };
-    drawMeter (458, processor.inputPeak.load(), "INPUT");
+    drawMeter (458, processor.inputPeak.load(),  "INPUT");
     drawMeter (488, processor.outputPeak.load(), "OUTPUT");
 
-    // Labels only when falling back to procedural chassis
     if (! bgImage.isValid())
     {
         const LabeledKnob* knobs[] = {
@@ -371,29 +373,34 @@ void DaftGrungeEditor::resized()
 
     // Colonne Gauche (Distorsions)
     modeScreamer.setBounds (36, 140, 68, 18);
-    modeCandy.setBounds (36, 162, 68, 18);
-    modeDevil.setBounds (36, 184, 68, 18);
-    place (satDrive, 114, 140);  place (satLow, 206, 140);  place (satHigh, 298, 140);
-
-    place (fuzzDrive, 114, 258); place (fuzzLow, 206, 258); place (fuzzHigh, 298, 258);
+    modeCandy.setBounds    (36, 162, 68, 18);
+    modeDevil.setBounds    (36, 184, 68, 18);
+    place (satDrive,    114, 140); place (satLow,    206, 140); place (satHigh,    298, 140);
+    place (fuzzDrive,   114, 258); place (fuzzLow,   206, 258); place (fuzzHigh,   298, 258);
     place (crunchDrive, 114, 372); place (crunchLow, 206, 372); place (crunchHigh, 298, 372);
-    place (bitcDrive, 114, 486); place (bitcLow, 206, 486); place (bitcHigh, 298, 486);
+    place (bitcDrive,   114, 486); place (bitcLow,   206, 486); place (bitcHigh,   298, 486);
 
-    place (darkLight, 56, 614, 64, 64);
-    place (dryWet, 172, 614, 64, 64);
-    place (punchDrive, 288, 614, 64, 64);
+    place (darkLight,   56,  614, 64, 64);
+    place (dryWet,      172, 614, 64, 64);
+    place (punchDrive,  288, 614, 64, 64);
 
     // Visualiseur & Masters
     place (scopeGain, 444, 404, 46, 46);
-    place (timebase, 788, 404, 46, 46);
-    place (masterIn, 495, 555, 82, 82);
+    place (timebase,  788, 404, 46, 46);
+    place (masterIn,  495, 555, 82, 82);
     place (masterOut, 695, 555, 82, 82);
     bypassBtn.setBounds (1140, 18, 110, 26);
 
     // Colonne Droite (Modulation)
-    place (killSpeed, 902, 138, 52, 52);    killEngageBtn.setBounds (970, 154, 82, 24);
-    place (pitchDepth, 1088, 138, 46, 46);  place (pitchSpeed, 1142, 138, 46, 46); place (pitchDrift, 1196, 138, 46, 46);
-    place (revDuration, 902, 258, 52, 52); revTriggerBtn.setBounds (970, 274, 82, 24);
-    place (tranceRate, 1094, 258, 52, 52); place (tranceDepth, 1180, 258, 52, 52);
-    place (stutterRate, 900, 378, 46, 46); place (stutterGrid, 954, 378, 46, 46); stutterFreezeBtn.setBounds (1006, 388, 54, 24);
-    place (reduxDecim, 1094, 378, 52, 52); place (reduxCrush, 1180, 378, 52, 5
+    place (killSpeed,     902,  138, 52, 52); killEngageBtn.setBounds (970, 154, 82, 24);
+    place (pitchDepth,    1088, 138, 46, 46); place (pitchSpeed,   1142, 138, 46, 46); place (pitchDrift,   1196, 138, 46, 46);
+    place (revDuration,   902,  258, 52, 52); revTriggerBtn.setBounds (970, 274, 82, 24);
+    place (tranceRate,    1094, 258, 52, 52); place (tranceDepth,  1180, 258, 52, 52);
+    place (stutterRate,   900,  378, 46, 46); place (stutterGrid,  954,  378, 46, 46); stutterFreezeBtn.setBounds (1006, 388, 54, 24);
+    place (reduxDecim,    1094, 378, 52, 52); place (reduxCrush,   1180, 378, 52, 52);
+    place (tapeSpeed,     902,  498, 52, 52); tapeBrakeBtn.setBounds (970, 514, 82, 24);
+    place (scratchRate,   1084, 498, 46, 46); place (scratchDrift, 1140, 498, 46, 46); place (scratchJitter,  1196, 498, 46, 46);
+    place (wobbleWarp,    900,  618, 46, 46); place (wobbleFlutter,954,  618, 46, 46); place (wobbleWear,     1008, 618, 46, 46);
+    place (echoDelay,     1084, 618, 42, 42); place (echoFeedback, 1134, 618, 42, 42); place (echoColor,      1184, 618, 42, 42);
+    echoStyleBtn.setBounds (1232, 628, 18, 18);
+}
