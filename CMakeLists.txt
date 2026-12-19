@@ -42,3 +42,15 @@ juce_add_binary_data(DaftGrunge_Assets
 )
 
 target_link_libraries(DaftGrunge_VST3 PRIVATE DaftGrunge_Assets)
+juce_add_binary_data(DaftGrunge_Assets
+    NAMESPACE BinaryData
+    SOURCES
+        "${CMAKE_CURRENT_SOURCE_DIR}/Assets/background.png"
+)
+
+target_link_libraries(DaftGrunge PRIVATE DaftGrunge_Assets)
+
+# Sécurité si Ninja ne propage pas l'include automatiquement :
+target_include_directories(DaftGrunge PRIVATE
+    "$<TARGET_PROPERTY:DaftGrunge_Assets,INTERFACE_INCLUDE_DIRECTORIES>"
+)
