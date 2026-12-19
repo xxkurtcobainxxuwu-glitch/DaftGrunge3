@@ -35,3 +35,10 @@ PUBLIC
     juce::juce_recommended_config_flags
     juce::juce_recommended_lto_flags
 )
+# Embarquer l'image dans le plugin
+juce_add_binary_data(DaftGrunge_Assets
+    SOURCES
+        Assets/background.png
+)
+
+target_link_libraries(DaftGrunge_VST3 PRIVATE DaftGrunge_Assets)
