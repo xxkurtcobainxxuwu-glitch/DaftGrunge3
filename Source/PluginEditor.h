@@ -1,92 +1,68 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
-#include <juce_dsp/juce_dsp.h>
-#include <array>
-#include <atomic>
+#include "PluginProcessor.h"
+#include <memory>
 #include <vector>
 
-class DaftGrungeProcessor : public juce::AudioProcessor
+class DaftLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
-    DaftGrungeProcessor();
-    ~DaftGrungeProcessor() override = default;
+    void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
+                           float sliderPos, float rotaryStartAngle, float rotaryEndAngle,
+                           juce::Slider&) override;
+    void drawToggleButton (juce::Graphics& g, juce::ToggleButton& button,
+                           bool shouldDrawButtonAsHighlighted, bool shouldDrawButtonAsDown) override;
+};
 
-    void prepareToPlay (double sampleRate, int samplesPerBlock) override;
-    void releaseResources() override {}
-    bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-    void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+class DaftGrungeEditor : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    explicit DaftGrungeEditor (DaftGrungeProcessor&);
+    ~DaftGrungeEditor() override;
 
-    juce::AudioProcessorEditor* createEditor() override;
-    bool hasEditor() const override { return true; }
-
-    const juce::String getName() const override { return "Daft Grunge"; }
-    bool acceptsMidi() const override { return false; }
-    bool producesMidi() const override { return false; }
-    bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
-
-    int getNumPrograms() override { return 1; }
-    int getCurrentProgram() override { return 0; }
-    void setCurrentProgram (int) override {}
-    const juce::String getProgramName (int) override { return {}; }
-    void changeProgramName (int, const juce::String&) override {}
-
-    void getStateInformation (juce::MemoryBlock& destData) override;
-    void setStateInformation (const void* data, int sizeInBytes) override;
-
-    juce::AudioProcessorValueTreeState apvts;
-
-    static constexpr int scopeSize = 512;
-    std::array<float, scopeSize> scopeData {};
-    std::atomic<int> scopeWritePos { 0 };
-    std::atomic<float> inputPeak { 0.0f };
-    std::atomic<float> outputPeak { 0.0f };
+    void paint (juce::Graphics&) override;
+    void resized() override;
 
 private:
-    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
-
-    struct BandFilters
+    struct LabeledKnob
     {
-        juce::dsp::IIR::Filter<float> lowL, lowR, highL, highR;
-        void prepare (double sr);
-        void update (double sr, float lowHz, float highHz);
-        void process (float& l, float& r);
+        juce::Slider slider;
+        juce::String label;
+        juce::Rectangle<int> bounds;
     };
 
-    BandFilters satFilters, fuzzFilters, crunchFilters;
-    juce::dsp::IIR::Filter<float> screamerL, screamerR;
-    juce::dsp::IIR::Filter<float> toneL, toneR;
+    void timerCallback() override;
+    void addKnob (LabeledKnob& k, const juce::String& paramId, const juce::String& text);
+    void drawChassisPanel (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
+    void drawSubBox (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
+    void drawScrew (juce::Graphics& g, float cx, float cy);
 
-    double currentSampleRate = 44100.0;
+    DaftGrungeProcessor& processor;
+    DaftLookAndFeel laf;
 
-    // Modulation & Glitch states
-    double killPhase = 0.0;
-    double pitchPhase = 0.0;
-    double trancePhase = 0.0;
-    double scratchPhase = 0.0;
-    double grainPhase = 0.0;
-    float gateEnv = 0.0f;
-    float holdSampleL = 0.0f, holdSampleR = 0.0f;
+    LabeledKnob satDrive, satLow, satHigh;
+    LabeledKnob fuzzDrive, fuzzLow, fuzzHigh;
+    LabeledKnob darkLight, crunchDrive, crunchLow, crunchHigh;
+    LabeledKnob gate, bitcrush, mix;
+    LabeledKnob scopeGain, timebase, masterIn, masterOut;
 
-    // Delay / Reverse / Stutter / Tape Stop / Grain buffers
-    std::vector<float> delayL, delayR;
-    int delayWritePos = 0;
+    LabeledKnob killSpeed, pitchDepth, pitchSpeed, revDuration;
+    LabeledKnob tranceRate, tranceDepth, stutterRate, stutterGrid;
+    LabeledKnob reduxDecim, reduxCrush, tapeSpeed;
+    LabeledKnob scratchRate, scratchDrift, scratchJitter;
+    LabeledKnob grainSize, grainDensity, grainScatter;
+    LabeledKnob bitSlip, bitOffset;
 
-    std::vector<float> revL, revR;
-    int revWritePos = 0, revReadPos = 0, revCounter = 0;
-    bool revPlaying = false;
+    juce::ToggleButton screamerBtn { "SCREAMER" };
+    juce::ToggleButton holdBtn     { "HOLD" };
+    juce::ToggleButton bypassBtn   { "BYPASS" };
+    juce::ToggleButton killEngageBtn { "ENGAGE" };
+    juce::ToggleButton revTriggerBtn { "TRIGGER" };
+    juce::ToggleButton stutterFreezeBtn { "FREEZE" };
+    juce::ToggleButton tapeBrakeBtn { "BRAKE" };
 
-    std::vector<float> stutterL, stutterR;
-    int stutterWrite = 0, stutterRead = 0;
-    bool stutterLocked = false;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAtt;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAtt;
 
-    float tapeSpeedEnv = 1.0f;
-    float reduxHoldL = 0.0f, reduxHoldR = 0.0f;
-    int reduxCounter = 0;
-    int bitSlipCounter = 0;
-    uint32_t rngState = 0x13572468u;
-
-    float nextNoise();
-
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeProcessor)
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeEditor)
 };
