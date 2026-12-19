@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <algorithm>
 #include <cmath>
 
 DaftGrungeProcessor::DaftGrungeProcessor()
@@ -15,39 +16,39 @@ juce::AudioProcessorValueTreeState::ParameterLayout DaftGrungeProcessor::createP
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
 
     // Global
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("bypass", "Bypass", false));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("inGain", "Master Input", 0.0f, 2.0f, 1.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("outGain", "Master Output", 0.0f, 2.0f, 1.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scopeGain", "Scope Gain", 0.1f, 4.0f, 1.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("timebase", "Timebase", 0.2f, 4.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("bypass",    "Bypass",        false));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("inGain",    "Master Input",  0.0f, 2.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("outGain",   "Master Output", 0.0f, 2.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scopeGain", "Scope Gain",    0.1f, 4.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("timebase",  "Timebase",      0.2f, 4.0f, 1.0f));
 
-    // Distortion Sculpt (IDs alignés sur PluginEditor.cpp)
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("screamer", "Screamer", false));
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeCandy", "Candy Mode", false));
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeDevil", "Devil Mode", false));
+    // Distortion Sculpt
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("screamer", "Screamer",    false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeCandy","Candy Mode",  false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeDevil","Devil Mode",  false));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satDrive", "Sat Drive", 0.0f, 1.0f, 0.35f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satLow", "Sat Low Cut", 20.0f, 800.0f, 20.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satHigh", "Sat High Cut", 800.0f, 20000.0f, 20000.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satDrive", "Sat Drive",    0.0f, 1.0f, 0.35f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satLow",   "Sat Low Cut",  20.0f, 800.0f, 20.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("satHigh",  "Sat High Cut", 800.0f, 20000.0f, 20000.0f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzDrive", "Fuzz Drive", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzLow", "Fuzz Low Cut", 20.0f, 800.0f, 20.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzHigh", "Fuzz High Cut", 800.0f, 20000.0f, 20000.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzDrive", "Fuzz Drive",    0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzLow",   "Fuzz Low Cut",  20.0f, 800.0f, 20.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("fuzzHigh",  "Fuzz High Cut", 800.0f, 20000.0f, 20000.0f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchDrive", "Crunch Drive", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchLow", "Crunch Low Cut", 20.0f, 800.0f, 20.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchHigh", "Crunch High Cut", 800.0f, 20000.0f, 20000.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchDrive", "Crunch Drive",    0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchLow",   "Crunch Low Cut",  20.0f, 800.0f, 20.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchHigh",  "Crunch High Cut", 800.0f, 20000.0f, 20000.0f));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcDrive", "Bitcrusher Drive", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcLow", "Bitcrush Low Cut", 20.0f, 800.0f, 20.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcHigh", "Bitcrush High Cut", 800.0f, 20000.0f, 20000.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcLow",   "Bitcrush Low Cut", 20.0f, 800.0f, 20.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcHigh",  "Bitcrush High Cut", 800.0f, 20000.0f, 20000.0f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("darkLight", "Dark / Light", -1.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("mix", "Dry / Wet", 0.0f, 1.0f, 1.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("punchDrive", "Punch / Drive", 0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("darkLight",  "Dark / Light", -1.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("mix",        "Dry / Wet",    0.0f, 1.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("punchDrive", "Punch / Drive",0.0f, 1.0f, 0.0f));
 
-    // Glitches & Modulation
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("killSpeed", "Kill Speed", 0.0f, 24.0f, 0.0f));
+    // Cut & Glitch Modulation
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("killSpeed",  "Kill Speed",  0.0f, 24.0f, 0.0f));
     p.push_back (std::make_unique<juce::AudioParameterBool>  ("killEngage", "Kill Engage", false));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("pitchDepth", "Pitch Depth", 0.0f, 1.0f, 0.0f));
@@ -55,33 +56,33 @@ juce::AudioProcessorValueTreeState::ParameterLayout DaftGrungeProcessor::createP
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("pitchDrift", "Pitch Drift", 0.0f, 1.0f, 0.2f));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("revDuration", "Rev Duration", 0.0f, 1.5f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("revTrigger", "Rev Trigger", false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("revTrigger",  "Rev Trigger",  false));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("tranceRate", "Trance Rate", 0.0f, 20.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("tranceRate",  "Trance Rate",  0.0f, 20.0f, 0.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("tranceDepth", "Trance Depth", 0.0f, 1.0f, 0.8f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("stutterRate", "Stutter Rate", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("stutterGrid", "Stutter Grid", 0.0f, 1.0f, 0.5f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("stutterRate",   "Stutter Rate",   0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("stutterGrid",   "Stutter Grid",   0.0f, 1.0f, 0.5f));
     p.push_back (std::make_unique<juce::AudioParameterBool>  ("stutterFreeze", "Stutter Freeze", false));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("reduxDecim", "Decimate", 1.0f, 32.0f, 1.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("reduxCrush", "Crush", 0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("reduxCrush", "Crush",    0.0f, 1.0f, 0.0f));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("tapeSpeed", "Tape Speed", 0.0f, 1.0f, 0.0f));
     p.push_back (std::make_unique<juce::AudioParameterBool>  ("tapeBrake", "Tape Brake", false));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scratchRate", "Scratch Rate", 0.0f, 12.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scratchDrift", "Scratch Drift", 0.0f, 1.0f, 0.2f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scratchRate",   "Scratch Rate",   0.0f, 12.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("scratchDrift",  "Scratch Drift",  0.0f, 1.0f, 0.2f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("scratchJitter", "Scratch Jitter", 0.0f, 1.0f, 0.1f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("wobbleWarp", "Warp", 0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("wobbleWarp",    "Warp",    0.0f, 1.0f, 0.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("wobbleFlutter", "Flutter", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("wobbleWear", "Wear", 0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("wobbleWear",    "Wear",    0.0f, 1.0f, 0.0f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("echoDelay", "Echo Delay", 0.0f, 1.0f, 0.25f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("echoDelay",    "Echo Delay",    0.0f, 1.0f, 0.25f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("echoFeedback", "Echo Feedback", 0.0f, 0.95f, 0.3f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("echoColor", "Echo Color", 0.0f, 1.0f, 0.5f));
-    p.push_back (std::make_unique<juce::AudioParameterBool>  ("echoStyle", "Echo Style", false));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("echoColor",    "Echo Color",    0.0f, 1.0f, 0.5f));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("echoStyle",    "Echo Style",    false));
 
     return { p.begin(), p.end() };
 }
@@ -98,13 +99,17 @@ void DaftGrungeProcessor::prepareToPlay (double sampleRate, int samplesPerBlock)
 
     candyFilterL.prepare (spec); candyFilterR.prepare (spec);
     devilFilterL.prepare (spec); devilFilterR.prepare (spec);
+    toneFilterL.prepare  (spec); toneFilterR.prepare  (spec);
 
     const size_t maxBuf = static_cast<size_t> (sampleRate * 2.0);
-    delayL.assign (maxBuf, 0.0f); delayR.assign (maxBuf, 0.0f);
-    revL.assign (maxBuf, 0.0f); revR.assign (maxBuf, 0.0f);
+    delayL.assign (maxBuf, 0.0f);      delayR.assign (maxBuf, 0.0f);
+    revL.assign (maxBuf, 0.0f);        revR.assign (maxBuf, 0.0f);
     stutterL.assign (maxBuf / 4, 0.0f); stutterR.assign (maxBuf / 4, 0.0f);
-
     echoBufferL.assign (maxBuf, 0.0f); echoBufferR.assign (maxBuf, 0.0f);
+
+    delayWritePos = 0;
+    echoWritePos  = 0;
+    tapeSpeedEnv  = 1.0f;
 }
 
 bool DaftGrungeProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -124,33 +129,42 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     auto val = [&](const char* id) { return apvts.getRawParameterValue (id)->load(); };
 
-    const float inGain = val ("inGain"), outGain = val ("outGain");
-    const float scopeGain = val ("scopeGain"), timebase = val ("timebase");
-    const float dryWet = val ("mix"), punch = val ("punchDrive");
+    const float inGain    = val ("inGain");
+    const float outGain   = val ("outGain");
+    const float scopeGain = val ("scopeGain");
+    const float timebase  = val ("timebase");
+    const float dryWet    = val ("mix");
+    const float darkLight = val ("darkLight");
+    const float punch     = val ("punchDrive");
 
     const bool screamerOn = val ("screamer") > 0.5f;
     const bool candyOn    = val ("modeCandy") > 0.5f;
     const bool devilOn    = val ("modeDevil") > 0.5f;
 
-    const float satDrive = val ("satDrive"), fuzzDrive = val ("fuzzDrive"), crunchDrive = val ("crunchDrive");
+    const float satDrive      = val ("satDrive");
+    const float fuzzDrive     = val ("fuzzDrive");
+    const float crunchDrive   = val ("crunchDrive");
     const float bitcrushDrive = val ("bitcDrive");
 
-    satFilt.update (currentSampleRate, val ("satLow"), val ("satHigh"));
-    fuzzFilt.update (currentSampleRate, val ("fuzzLow"), val ("fuzzHigh"));
-    crunchFilt.update (currentSampleRate, val ("crunchLow"), val ("crunchHigh"));
-    bitcrushFilt.update (currentSampleRate, val ("bitcLow"), val ("bitcHigh"));
+    satFilt.update      (currentSampleRate, val ("satLow"),    val ("satHigh"));
+    fuzzFilt.update     (currentSampleRate, val ("fuzzLow"),   val ("fuzzHigh"));
+    crunchFilt.update   (currentSampleRate, val ("crunchLow"), val ("crunchHigh"));
+    bitcrushFilt.update (currentSampleRate, val ("bitcLow"),   val ("bitcHigh"));
 
     auto candyCoeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf (currentSampleRate, 4000.0f, 0.7f, juce::Decibels::decibelsToGain (7.0f));
-    auto devilCoeff = juce::dsp::IIR::Coefficients<float>::makeLowShelf (currentSampleRate, 140.0f, 0.8f, juce::Decibels::decibelsToGain (8.5f));
+    auto devilCoeff = juce::dsp::IIR::Coefficients<float>::makeLowShelf  (currentSampleRate, 140.0f,  0.8f, juce::Decibels::decibelsToGain (8.5f));
+    auto toneCoeff  = juce::dsp::IIR::Coefficients<float>::makeTiltShelf (currentSampleRate, 1000.0f, 0.7f, juce::Decibels::decibelsToGain (darkLight * 6.0f));
+
     *candyFilterL.coefficients = *candyCoeff; *candyFilterR.coefficients = *candyCoeff;
     *devilFilterL.coefficients = *devilCoeff; *devilFilterR.coefficients = *devilCoeff;
+    *toneFilterL.coefficients  = *toneCoeff;  *toneFilterR.coefficients  = *toneCoeff;
 
-    const float killSpeed = val ("killSpeed");
-    const bool killEngage = val ("killEngage") > 0.5f;
+    const float killSpeed  = val ("killSpeed");
+    const bool  killEngage = val ("killEngage") > 0.5f;
     const float tranceRate = val ("tranceRate"), tranceDepth = val ("tranceDepth");
-    const float tapeSpeed = val ("tapeSpeed"), tapeBrake = val ("tapeBrake") > 0.5f;
+    const float tapeSpeed  = val ("tapeSpeed"), tapeBrake = val ("tapeBrake") > 0.5f;
     const float wobbleWarp = val ("wobbleWarp"), wobbleFlutter = val ("wobbleFlutter");
-    const float echoDel = val ("echoDelay"), echoFB = val ("echoFeedback");
+    const float echoDel    = val ("echoDelay"), echoFB = val ("echoFeedback");
 
     const int delaySize = static_cast<int> (delayL.size());
     const int echoSize  = static_cast<int> (echoBufferL.size());
@@ -201,6 +215,9 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         const float sumD = satDrive + fuzzDrive + crunchDrive + bitcrushDrive;
         float dL = (sumD < 0.001f) ? l : (sL * satDrive + fL * fuzzDrive + cL * crunchDrive + bL * bitcrushDrive) / sumD;
         float dR = (sumD < 0.001f) ? r : (sR * satDrive + fR * fuzzDrive + cR * crunchDrive + bR * bitcrushDrive) / sumD;
+
+        dL = toneFilterL.processSample (dL);
+        dR = toneFilterR.processSample (dR);
 
         if (punch > 0.01f)
         {
@@ -270,7 +287,6 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
         peakOut = juce::jmax (peakOut, std::max (std::abs (outL), std::abs (outR)));
 
-        // Scope FIFO
         if (i % scopeStride == 0)
         {
             const int pos = scopeWritePos.load();
@@ -281,4 +297,28 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     inputPeak.store (juce::jlimit (0.0f, 1.0f, peakIn));
     outputPeak.store (juce::jlimit (0.0f, 1.0f, peakOut));
+}
+
+void DaftGrungeProcessor::getStateInformation (juce::MemoryBlock& destData)
+{
+    auto state = apvts.copyState();
+    std::unique_ptr<juce::XmlElement> xml (state.createXml());
+    copyXmlToBinary (*xml, destData);
+}
+
+void DaftGrungeProcessor::setStateInformation (const void* data, int sizeInBytes)
+{
+    std::unique_ptr<juce::XmlElement> xmlState (getXmlFromBinary (data, sizeInBytes));
+    if (xmlState != nullptr && xmlState->hasTagName (apvts.state.getType()))
+        apvts.replaceState (juce::ValueTree::fromXml (*xmlState));
+}
+
+juce::AudioProcessorEditor* DaftGrungeProcessor::createEditor()
+{
+    return new DaftGrungeEditor (*this);
+}
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new DaftGrungeProcessor();
 }
