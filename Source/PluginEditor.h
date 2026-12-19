@@ -66,15 +66,15 @@ private:
 
     // Boutons
     juce::ToggleButton modeScreamer { "SCREAMER" };
-    juce::ToggleButton modeCandy { "CANDY" };
-    juce::ToggleButton modeDevil { "DEVIL" };
+    juce::ToggleButton modeCandy    { "CANDY" };
+    juce::ToggleButton modeDevil    { "DEVIL" };
 
-    juce::ToggleButton bypassBtn { "BYPASS" };
-    juce::ToggleButton killEngageBtn { "ENGAGE" };
-    juce::ToggleButton revTriggerBtn { "TRIGGER" };
+    juce::ToggleButton bypassBtn        { "BYPASS" };
+    juce::ToggleButton killEngageBtn    { "ENGAGE" };
+    juce::ToggleButton revTriggerBtn    { "TRIGGER" };
     juce::ToggleButton stutterFreezeBtn { "FREEZE" };
-    juce::ToggleButton tapeBrakeBtn { "BRAKE" };
-    juce::ToggleButton echoStyleBtn { "STYLE" };
+    juce::ToggleButton tapeBrakeBtn     { "BRAKE" };
+    juce::ToggleButton echoStyleBtn     { "STYLE" };
 
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAtt;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAtt;
