@@ -21,8 +21,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout DaftGrungeProcessor::createP
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("scopeGain", "Scope Gain", 0.1f, 4.0f, 1.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("timebase", "Timebase", 0.2f, 4.0f, 1.0f));
 
-    // Distortion Sculpt
-    p.push_back (std::make_unique<juce::AudioParameterChoice>("satMode", "Sat Mode", juce::StringArray{"SCREAMER", "CANDY", "DEVIL"}, 0));
+    // Distortion Sculpt (IDs alignés sur PluginEditor.cpp)
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("screamer", "Screamer", false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeCandy", "Candy Mode", false));
+    p.push_back (std::make_unique<juce::AudioParameterBool>  ("modeDevil", "Devil Mode", false));
+
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("satDrive", "Sat Drive", 0.0f, 1.0f, 0.35f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("satLow", "Sat Low Cut", 20.0f, 800.0f, 20.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("satHigh", "Sat High Cut", 800.0f, 20000.0f, 20000.0f));
@@ -35,15 +38,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout DaftGrungeProcessor::createP
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchLow", "Crunch Low Cut", 20.0f, 800.0f, 20.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("crunchHigh", "Crunch High Cut", 800.0f, 20000.0f, 20000.0f));
 
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcrushDrive", "Bitcrusher Drive", 0.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcrushLow", "Bitcrush Low Cut", 20.0f, 800.0f, 20.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcrushHigh", "Bitcrush High Cut", 800.0f, 20000.0f, 20000.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcDrive", "Bitcrusher Drive", 0.0f, 1.0f, 0.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcLow", "Bitcrush Low Cut", 20.0f, 800.0f, 20.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("bitcHigh", "Bitcrush High Cut", 800.0f, 20000.0f, 20000.0f));
 
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("darkLight", "Dark / Light", -1.0f, 1.0f, 0.0f));
-    p.push_back (std::make_unique<juce::AudioParameterFloat> ("dryWet", "Dry / Wet", 0.0f, 1.0f, 1.0f));
+    p.push_back (std::make_unique<juce::AudioParameterFloat> ("mix", "Dry / Wet", 0.0f, 1.0f, 1.0f));
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("punchDrive", "Punch / Drive", 0.0f, 1.0f, 0.0f));
 
-    // Glitches
+    // Glitches & Modulation
     p.push_back (std::make_unique<juce::AudioParameterFloat> ("killSpeed", "Kill Speed", 0.0f, 24.0f, 0.0f));
     p.push_back (std::make_unique<juce::AudioParameterBool>  ("killEngage", "Kill Engage", false));
 
@@ -123,18 +126,20 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     const float inGain = val ("inGain"), outGain = val ("outGain");
     const float scopeGain = val ("scopeGain"), timebase = val ("timebase");
-    const float dryWet = val ("dryWet"), darkLight = val ("darkLight"), punch = val ("punchDrive");
+    const float dryWet = val ("mix"), punch = val ("punchDrive");
 
-    const int satMode = static_cast<int> (val ("satMode"));
+    const bool screamerOn = val ("screamer") > 0.5f;
+    const bool candyOn    = val ("modeCandy") > 0.5f;
+    const bool devilOn    = val ("modeDevil") > 0.5f;
+
     const float satDrive = val ("satDrive"), fuzzDrive = val ("fuzzDrive"), crunchDrive = val ("crunchDrive");
-    const float bitcrushDrive = val ("bitcrushDrive");
+    const float bitcrushDrive = val ("bitcDrive");
 
     satFilt.update (currentSampleRate, val ("satLow"), val ("satHigh"));
     fuzzFilt.update (currentSampleRate, val ("fuzzLow"), val ("fuzzHigh"));
     crunchFilt.update (currentSampleRate, val ("crunchLow"), val ("crunchHigh"));
-    bitcrushFilt.update (currentSampleRate, val ("bitcrushLow"), val ("bitcrushHigh"));
+    bitcrushFilt.update (currentSampleRate, val ("bitcLow"), val ("bitcHigh"));
 
-    // Saturation modes filters
     auto candyCoeff = juce::dsp::IIR::Coefficients<float>::makeHighShelf (currentSampleRate, 4000.0f, 0.7f, juce::Decibels::decibelsToGain (7.0f));
     auto devilCoeff = juce::dsp::IIR::Coefficients<float>::makeLowShelf (currentSampleRate, 140.0f, 0.8f, juce::Decibels::decibelsToGain (8.5f));
     *candyFilterL.coefficients = *candyCoeff; *candyFilterR.coefficients = *candyCoeff;
@@ -142,25 +147,17 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
     const float killSpeed = val ("killSpeed");
     const bool killEngage = val ("killEngage") > 0.5f;
-    const float pitchDepth = val ("pitchDepth"), pitchSpeed = val ("pitchSpeed"), pitchDrift = val ("pitchDrift");
-    const float revDur = val ("revDuration");
-    const bool revTrig = val ("revTrigger") > 0.5f;
     const float tranceRate = val ("tranceRate"), tranceDepth = val ("tranceDepth");
-    const float stutterRate = val ("stutterRate"), stutterGrid = val ("stutterGrid");
-    const bool stutterFreeze = val ("stutterFreeze") > 0.5f;
-    const float decim = val ("reduxDecim"), reduxCrush = val ("reduxCrush");
     const float tapeSpeed = val ("tapeSpeed"), tapeBrake = val ("tapeBrake") > 0.5f;
-    const float scratchRate = val ("scratchRate"), scratchDrift = val ("scratchDrift"), scratchJitter = val ("scratchJitter");
-    const float wobbleWarp = val ("wobbleWarp"), wobbleFlutter = val ("wobbleFlutter"), wobbleWear = val ("wobbleWear");
-    const float echoDel = val ("echoDelay"), echoFB = val ("echoFeedback"), echoCol = val ("echoColor");
+    const float wobbleWarp = val ("wobbleWarp"), wobbleFlutter = val ("wobbleFlutter");
+    const float echoDel = val ("echoDelay"), echoFB = val ("echoFeedback");
 
     const int delaySize = static_cast<int> (delayL.size());
-    const int stutterSize = static_cast<int> (stutterL.size());
-    const int revLen = juce::jlimit (128, static_cast<int> (revL.size()) - 1, static_cast<int> (revDur * currentSampleRate));
+    const int echoSize  = static_cast<int> (echoBufferL.size());
     const float targetTape = tapeBrake ? 0.02f : (1.0f - tapeSpeed * 0.65f);
 
     float peakIn = 0.0f, peakOut = 0.0f;
-    int scopeStride = juce::jmax (1, static_cast<int> (1.0f / timebase));
+    const int scopeStride = juce::jmax (1, static_cast<int> (1.0f / timebase));
 
     for (int i = 0; i < numSamples; ++i)
     {
@@ -170,26 +167,30 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
 
         const float dryL = l, dryR = r;
 
-        // Saturation with Modes
+        // Saturation + modes
         float sL = l, sR = r;
         satFilt.process (sL, sR);
-        if (satMode == 1) { sL = candyFilterL.processSample (sL); sR = candyFilterR.processSample (sR); }
-        else if (satMode == 2) { sL = devilFilterL.processSample (sL); sR = devilFilterR.processSample (sR); }
+        if (screamerOn) { sL *= 1.35f; sR *= 1.35f; }
+        if (candyOn)    { sL = candyFilterL.processSample (sL); sR = candyFilterR.processSample (sR); }
+        if (devilOn)    { sL = devilFilterL.processSample (sL); sR = devilFilterR.processSample (sR); }
         sL = std::tanh (sL * (1.0f + satDrive * 12.0f));
         sR = std::tanh (sR * (1.0f + satDrive * 12.0f));
 
         // Fuzz
-        float fL = l, fR = r; fuzzFilt.process (fL, fR);
+        float fL = l, fR = r;
+        fuzzFilt.process (fL, fR);
         fL = juce::jlimit (-1.0f, 1.0f, fL * (1.0f + fuzzDrive * 28.0f));
         fR = juce::jlimit (-1.0f, 1.0f, fR * (1.0f + fuzzDrive * 28.0f));
 
         // Crunch
-        float cL = l, cR = r; crunchFilt.process (cL, cR);
+        float cL = l, cR = r;
+        crunchFilt.process (cL, cR);
         cL = std::atan (cL * (1.0f + crunchDrive * 16.0f)) * 0.85f;
         cR = std::atan (cR * (1.0f + crunchDrive * 16.0f)) * 0.85f;
 
         // Bitcrusher 8-Bit
-        float bL = l, bR = r; bitcrushFilt.process (bL, bR);
+        float bL = l, bR = r;
+        bitcrushFilt.process (bL, bR);
         if (bitcrushDrive > 0.01f)
         {
             const float steps = 32.0f - bitcrushDrive * 26.0f;
@@ -201,7 +202,6 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         float dL = (sumD < 0.001f) ? l : (sL * satDrive + fL * fuzzDrive + cL * crunchDrive + bL * bitcrushDrive) / sumD;
         float dR = (sumD < 0.001f) ? r : (sR * satDrive + fR * fuzzDrive + cR * crunchDrive + bR * bitcrushDrive) / sumD;
 
-        // Tone Dynamics / Punch
         if (punch > 0.01f)
         {
             const float transient = std::abs (dL) - std::abs (l);
@@ -209,32 +209,36 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             dR += transient * punch * 0.5f;
         }
 
-        // Delay Line
-        delayL[delayWritePos] = dL; delayR[delayWritePos] = dR;
-        tapeSpeedEnv += (targetTape - tapeSpeedEnv) * 0.0015f;
-
-        // Cassette Wobble
-        wobblePhase += (0.4 + wobbleFlutter * 3.5) / currentSampleRate;
-        const float wobbleMod = std::sin (wobblePhase) * wobbleWarp * 0.012f;
-        const float readOff = (40.0f + wobbleMod * currentSampleRate) / juce::jmax (0.05f, tapeSpeedEnv);
-        const int rIdx = (delayWritePos - static_cast<int> (readOff) + delaySize) % delaySize;
-        if (wobbleWarp > 0.01f || tapeSpeed > 0.01f || tapeBrake)
+        // Delay Line + Cassette Wobble
+        if (delaySize > 0)
         {
-            dL = delayL[rIdx]; dR = delayR[rIdx];
+            delayL[delayWritePos] = dL;
+            delayR[delayWritePos] = dR;
+            tapeSpeedEnv += (targetTape - tapeSpeedEnv) * 0.0015f;
+
+            wobblePhase += (0.4 + wobbleFlutter * 3.5) / currentSampleRate;
+            const float wobbleMod = static_cast<float> (std::sin (wobblePhase)) * wobbleWarp * 0.012f;
+            const float readOff = (40.0f + wobbleMod * static_cast<float> (currentSampleRate)) / juce::jmax (0.05f, tapeSpeedEnv);
+            const int rIdx = (delayWritePos - static_cast<int> (readOff) + delaySize) % delaySize;
+            if (wobbleWarp > 0.01f || tapeSpeed > 0.01f || tapeBrake)
+            {
+                dL = delayL[rIdx];
+                dR = delayR[rIdx];
+            }
+            delayWritePos = (delayWritePos + 1) % delaySize;
         }
-        delayWritePos = (delayWritePos + 1) % delaySize;
 
         // EchoBoy Tape Delay
-        if (echoDel > 0.01f)
+        if (echoDel > 0.01f && echoSize > 0)
         {
-            const int echoTimeSamples = static_cast<int> (echoDel * currentSampleRate * 1.5f);
-            const int echoRIdx = (echoWritePos - echoTimeSamples + static_cast<int> (echoBufferL.size())) % echoBufferL.size();
+            const int echoTimeSamples = juce::jlimit (1, echoSize - 1, static_cast<int> (echoDel * currentSampleRate * 1.5f));
+            const int echoRIdx = (echoWritePos - echoTimeSamples + echoSize) % echoSize;
             const float eL = echoBufferL[echoRIdx];
             const float eR = echoBufferR[echoRIdx];
 
             echoBufferL[echoWritePos] = dL + eL * echoFB;
             echoBufferR[echoWritePos] = dR + eR * echoFB;
-            echoWritePos = (echoWritePos + 1) % echoBufferL.size();
+            echoWritePos = (echoWritePos + 1) % echoSize;
 
             dL = dL * (1.0f - echoDel * 0.45f) + eL * echoDel * 0.5f;
             dR = dR * (1.0f - echoDel * 0.45f) + eR * echoDel * 0.5f;
@@ -255,7 +259,8 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
             gain *= (std::sin (trancePhase * juce::MathConstants<double>::twoPi) > 0.0) ? 1.0f : (1.0f - tranceDepth);
         }
 
-        dL *= gain; dR *= gain;
+        dL *= gain;
+        dR *= gain;
 
         float outL = (dryL * (1.0f - dryWet) + dL * dryWet) * outGain;
         float outR = (dryR * (1.0f - dryWet) + dR * dryWet) * outGain;
@@ -268,4 +273,12 @@ void DaftGrungeProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
         // Scope FIFO
         if (i % scopeStride == 0)
         {
-            const int pos = scopeWritePos
+            const int pos = scopeWritePos.load();
+            scopeData[pos] = juce::jlimit (-1.0f, 1.0f, 0.5f * (outL + outR) * scopeGain);
+            scopeWritePos.store ((pos + 1) % scopeSize);
+        }
+    }
+
+    inputPeak.store (juce::jlimit (0.0f, 1.0f, peakIn));
+    outputPeak.store (juce::jlimit (0.0f, 1.0f, peakOut));
+}
