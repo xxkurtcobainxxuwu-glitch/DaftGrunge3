@@ -1,7 +1,6 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
-#include "BinaryData.h" // <--- AJOUTER ICI
 #include <memory>
 #include <vector>
 
@@ -34,34 +33,42 @@ private:
 
     void timerCallback() override;
     void addKnob (LabeledKnob& k, const juce::String& paramId, const juce::String& text);
+    void drawChassisPanel (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
+    void drawSubBox (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
+    void drawScrew (juce::Graphics& g, float cx, float cy);
 
     DaftGrungeProcessor& processor;
     DaftLookAndFeel laf;
-    juce::Image bgImage; // <--- AJOUTER ICI
 
+    // Distortions
     LabeledKnob satDrive, satLow, satHigh;
     LabeledKnob fuzzDrive, fuzzLow, fuzzHigh;
-    LabeledKnob darkLight, crunchDrive, crunchLow, crunchHigh;
-    LabeledKnob gate, bitcrush, mix;
+    LabeledKnob crunchDrive, crunchLow, crunchHigh;
+    LabeledKnob bitcDrive, bitcLow, bitcHigh;
+    LabeledKnob darkLight, dryWet, punchDrive;
+
+    // Visualiseur & Master
     LabeledKnob scopeGain, timebase, masterIn, masterOut;
 
-    LabeledKnob killSpeed, pitchDepth, pitchSpeed, revDuration;
-    LabeledKnob tranceRate, tranceDepth, stutterRate, stutterGrid;
-    LabeledKnob reduxDecim, reduxCrush, tapeSpeed;
+    // Cut & Glitch Modulation
+    LabeledKnob killSpeed;
+    LabeledKnob pitchDepth, pitchSpeed, pitchDrift;
+    LabeledKnob revDuration;
+    LabeledKnob tranceRate, tranceDepth;
+    LabeledKnob stutterRate, stutterGrid;
+    LabeledKnob reduxDecim, reduxCrush;
+    LabeledKnob tapeSpeed;
     LabeledKnob scratchRate, scratchDrift, scratchJitter;
-    LabeledKnob grainSize, grainDensity, grainScatter;
-    LabeledKnob bitSlip, bitOffset;
+    LabeledKnob wobbleWarp, wobbleFlutter, wobbleWear;
+    LabeledKnob echoDelay, echoFeedback, echoColor;
 
-    juce::ToggleButton screamerBtn { "SCREAMER" };
-    juce::ToggleButton holdBtn     { "HOLD" };
-    juce::ToggleButton bypassBtn   { "BYPASS" };
+    // Boutons
+    juce::ToggleButton modeScreamer { "SCREAMER" };
+    juce::ToggleButton modeCandy { "CANDY" };
+    juce::ToggleButton modeDevil { "DEVIL" };
+    
+    juce::ToggleButton bypassBtn { "BYPASS" };
     juce::ToggleButton killEngageBtn { "ENGAGE" };
     juce::ToggleButton revTriggerBtn { "TRIGGER" };
     juce::ToggleButton stutterFreezeBtn { "FREEZE" };
-    juce::ToggleButton tapeBrakeBtn { "BRAKE" };
-
-    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> sliderAtt;
-    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> btnAtt;
-
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeEditor)
-};
+    juce::ToggleButton tapeBrakeBtn { "
