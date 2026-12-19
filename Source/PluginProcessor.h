@@ -42,36 +42,54 @@ public:
     std::atomic<float> inputPeak { 0.0f };
     std::atomic<float> outputPeak { 0.0f };
 
+    // FFT pour l'analyseur de spectre
+    static constexpr int fftOrder = 9;
+    static constexpr int fftSize = 1 << fftOrder;
+    std::array<float, fftSize> fftData {};
+    std::array<float, fftSize / 2> spectrumBins {};
+    std::atomic<bool> nextFFTBlockAvailable { false };
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    struct BandFilters
+    struct CustomFilter
     {
-        juce::dsp::IIR::Filter<float> lowL, lowR, highL, highR;
-        void prepare (double sr);
-        void update (double sr, float lowHz, float highHz);
-        void process (float& l, float& r);
+        juce::dsp::IIR::Filter<float> lpL, lpR, hpL, hpR;
+        void prepare (double sr) {
+            juce::dsp::ProcessSpec spec { sr, 512, 1 };
+            lpL.prepare (spec); lpR.prepare (spec);
+            hpL.prepare (spec); hpR.prepare (spec);
+        }
+        void update (double sr, float hpHz, float lpHz) {
+            auto hp = juce::dsp::IIR::Coefficients<float>::makeHighPass (sr, hpHz);
+            auto lp = juce::dsp::IIR::Coefficients<float>::makeLowPass (sr, lpHz);
+            *hpL.coefficients = *hp; *hpR.coefficients = *hp;
+            *lpL.coefficients = *lp; *lpR.coefficients = *lp;
+        }
+        void process (float& l, float& r) {
+            l = lpL.processSample (hpL.processSample (l));
+            r = lpR.processSample (hpR.processSample (r));
+        }
     };
 
-    BandFilters satFilters, fuzzFilters, crunchFilters;
-    juce::dsp::IIR::Filter<float> screamerL, screamerR;
-    juce::dsp::IIR::Filter<float> toneL, toneR;
+    CustomFilter satFilt, fuzzFilt, crunchFilt, bitcrushFilt;
 
     double currentSampleRate = 44100.0;
 
-    // Modulation & Glitch states
+    // Saturation Modes
+    juce::dsp::IIR::Filter<float> candyFilterL, candyFilterR;
+    juce::dsp::IIR::Filter<float> devilFilterL, devilFilterR;
+
+    // Wobble & EchoBoy buffers
+    double wobblePhase = 0.0;
+    std::vector<float> echoBufferL, echoBufferR;
+    int echoWritePos = 0;
+
+    // Glitch states
     double killPhase = 0.0;
     double pitchPhase = 0.0;
     double trancePhase = 0.0;
     double scratchPhase = 0.0;
-    double grainPhase = 0.0;
-    float gateEnv = 0.0f;
-    float holdSampleL = 0.0f, holdSampleR = 0.0f;
-
-    // Delay / Reverse / Stutter / Tape Stop / Grain buffers
-    std::vector<float> delayL, delayR;
-    int delayWritePos = 0;
-
     std::vector<float> revL, revR;
     int revWritePos = 0, revReadPos = 0, revCounter = 0;
     bool revPlaying = false;
@@ -79,14 +97,16 @@ private:
     std::vector<float> stutterL, stutterR;
     int stutterWrite = 0, stutterRead = 0;
     bool stutterLocked = false;
-
     float tapeSpeedEnv = 1.0f;
-    float reduxHoldL = 0.0f, reduxHoldR = 0.0f;
-    int reduxCounter = 0;
-    int bitSlipCounter = 0;
-    uint32_t rngState = 0x13572468u;
 
-    float nextNoise();
+    std::vector<float> delayL, delayR;
+    int delayWritePos = 0;
+
+    // FFT Temp buffers
+    juce::dsp::FFT fft { fftOrder };
+    std::array<float, fftSize * 2> fftWorkBuffer {};
+    int fftFifoIndex = 0;
+    std::array<float, fftSize> fftFifo {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeProcessor)
 };
