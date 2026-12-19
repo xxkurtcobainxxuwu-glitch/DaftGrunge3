@@ -45,22 +45,48 @@ public:
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> screamerFilter;
-    juce::dsp::ProcessorDuplicator<juce::dsp::IIR::Filter<float>, juce::dsp::IIR::Coefficients<float>> toneFilter;
+    struct BandFilters
+    {
+        juce::dsp::IIR::Filter<float> lowL, lowR, highL, highR;
+        void prepare (double sr);
+        void update (double sr, float lowHz, float highHz);
+        void process (float& l, float& r);
+    };
+
+    BandFilters satFilters, fuzzFilters, crunchFilters;
+    juce::dsp::IIR::Filter<float> screamerL, screamerR;
+    juce::dsp::IIR::Filter<float> toneL, toneR;
 
     double currentSampleRate = 44100.0;
+
+    // Modulation & Glitch states
     double killPhase = 0.0;
-    double gatePhase = 0.0;
+    double pitchPhase = 0.0;
+    double trancePhase = 0.0;
+    double scratchPhase = 0.0;
+    double grainPhase = 0.0;
     float gateEnv = 0.0f;
+    float holdSampleL = 0.0f, holdSampleR = 0.0f;
 
-    std::vector<float> revBuffer;
-    int revWritePos = 0;
-    int revReadPos = 0;
-    bool revPlayingBack = false;
-    int revBlockCounter = 0;
+    // Delay / Reverse / Stutter / Tape Stop / Grain buffers
+    std::vector<float> delayL, delayR;
+    int delayWritePos = 0;
 
-    float reduxHold = 0.0f;
+    std::vector<float> revL, revR;
+    int revWritePos = 0, revReadPos = 0, revCounter = 0;
+    bool revPlaying = false;
+
+    std::vector<float> stutterL, stutterR;
+    int stutterWrite = 0, stutterRead = 0;
+    bool stutterLocked = false;
+
+    float tapeSpeedEnv = 1.0f;
+    float reduxHoldL = 0.0f, reduxHoldR = 0.0f;
     int reduxCounter = 0;
+    int bitSlipCounter = 0;
+    uint32_t rngState = 0x13572468u;
+
+    float nextNoise();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DaftGrungeProcessor)
 };
