@@ -10,6 +10,11 @@ namespace
     const juce::Colour kSubBoxBg   (0xff1b1f27);
     const juce::Colour kVioletMid  (0xffa855f7);
     const juce::Colour kRedBypass  (0xfff43f5e);
+
+    juce::Font makeBoldFont (float size)
+    {
+        return juce::Font (juce::FontOptions (size).withStyle ("Bold"));
+    }
 }
 
 void DaftLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
@@ -68,7 +73,7 @@ void DaftLookAndFeel::drawToggleButton (juce::Graphics& g, juce::ToggleButton& b
     g.drawRoundedRectangle (r, 4.0f, 1.3f);
 
     g.setColour (on ? juce::Colours::white : kBlueTitle.withAlpha (0.7f));
-    g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+    g.setFont (makeBoldFont (9.0f));
     g.drawFittedText (b.getButtonText(), b.getLocalBounds(), juce::Justification::centred, 1);
 }
 
@@ -182,7 +187,7 @@ void DaftGrungeEditor::drawChassisPanel (juce::Graphics& g, juce::Rectangle<int>
     g.drawRoundedRectangle (r.toFloat(), 8.0f, 1.5f);
 
     g.setColour (kBlueTitle);
-    g.setFont (juce::FontOptions (16.5f, juce::Font::bold));
+    g.setFont (makeBoldFont (16.5f));
     g.drawText (title, r.getX() + 10, r.getY() + 8, r.getWidth() - 20, 22, juce::Justification::centred);
 
     drawScrew (g, r.getX() + 12.0f, r.getY() + 16.0f);
@@ -199,7 +204,7 @@ void DaftGrungeEditor::drawSubBox (juce::Graphics& g, juce::Rectangle<int> r, co
     g.drawRoundedRectangle (r.toFloat(), 6.0f, 1.1f);
 
     g.setColour (kBlueTitle);
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.setFont (makeBoldFont (11.0f));
     g.drawText (title, r.getX() + 8, r.getY() + 4, r.getWidth() - 16, 16, juce::Justification::centred);
 }
 
@@ -222,9 +227,9 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
         g.setColour (juce::Colour (0xff12151a));
         g.fillRect (0, 0, getWidth(), 62);
         g.setColour (kBlueTitle);
-        g.setFont (juce::FontOptions (31.0f, juce::Font::bold));
+        g.setFont (makeBoldFont (31.0f));
         g.drawFittedText ("DAFT GRUNGE", 0, 8, getWidth(), 36, juce::Justification::centred, 1);
-        g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+        g.setFont (makeBoldFont (10.0f));
         g.drawFittedText ("HYBRID DISTORTION, GLITCH & ANALOG ECHO / VST3 PLUGIN", 0, 42, getWidth(), 14, juce::Justification::centred, 1);
 
         drawChassisPanel (g, { 14, 74, 386, 650 }, "DISTORTION SCULPT");
@@ -254,7 +259,7 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
     if (! bgImage.isValid())
     {
         g.setColour (kBlueTitle.withAlpha (0.8f));
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
+        g.setFont (makeBoldFont (10.5f));
         g.drawText ("SIGNAL MONITOR", 414, 104, 452, 16, juce::Justification::centred);
         g.setColour (juce::Colour (0xff05101a));
         g.fillRoundedRectangle (crt1, 10.0f);
@@ -287,7 +292,6 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
     if (! bgImage.isValid())
     {
         g.setColour (kBlueTitle.withAlpha (0.8f));
-        g.setFont (juce::FontOptions (10.5f, juce::Font::bold));
         g.drawText ("EQ & SPECTRUM VISUALIZER", 414, 258, 452, 16, juce::Justification::centred);
         g.setColour (juce::Colour (0xff05101a));
         g.fillRoundedRectangle (crt2, 10.0f);
@@ -298,7 +302,7 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
         for (float f : { 0.15f, 0.35f, 0.65f, 0.85f })
             g.drawVerticalLine (static_cast<int> (crt2.getX() + crt2.getWidth() * f), crt2.getY(), crt2.getBottom());
 
-        g.setFont (juce::FontOptions (8.0f, juce::Font::bold));
+        g.setFont (makeBoldFont (8.0f));
         g.drawText ("20Hz",  static_cast<int> (crt2.getX() + 6), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::left);
         g.drawText ("100Hz", static_cast<int> (crt2.getX() + crt2.getWidth() * 0.25f), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::centred);
         g.drawText ("1kHz",  static_cast<int> (crt2.getX() + crt2.getWidth() * 0.60f), static_cast<int> (crt2.getBottom() - 14), 36, 12, juce::Justification::centred);
@@ -326,7 +330,7 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
         if (! bgImage.isValid())
         {
             g.setColour (kBlueTitle);
-            g.setFont (juce::FontOptions (10.0f, juce::Font::bold));
+            g.setFont (makeBoldFont (10.0f));
             g.drawText (name, 438, y, 64, 18, juce::Justification::left);
         }
 
@@ -356,7 +360,7 @@ void DaftGrungeEditor::paint (juce::Graphics& g)
             &echoDelay, &echoFeedback, &echoColor
         };
         g.setColour (kBlueTitle);
-        g.setFont (juce::FontOptions (9.0f, juce::Font::bold));
+        g.setFont (makeBoldFont (9.0f));
         for (const auto* k : knobs)
         {
             auto b = k->slider.getBounds();
