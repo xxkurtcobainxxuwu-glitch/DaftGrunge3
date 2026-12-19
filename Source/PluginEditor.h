@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
+#include "BinaryData.h" // <--- AJOUTER ICI
 #include <memory>
 #include <vector>
 
@@ -33,12 +34,10 @@ private:
 
     void timerCallback() override;
     void addKnob (LabeledKnob& k, const juce::String& paramId, const juce::String& text);
-    void drawChassisPanel (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
-    void drawSubBox (juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title);
-    void drawScrew (juce::Graphics& g, float cx, float cy);
 
     DaftGrungeProcessor& processor;
     DaftLookAndFeel laf;
+    juce::Image bgImage; // <--- AJOUTER ICI
 
     LabeledKnob satDrive, satLow, satHigh;
     LabeledKnob fuzzDrive, fuzzLow, fuzzHigh;
